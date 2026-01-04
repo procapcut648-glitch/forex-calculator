@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>$125 Risk Lot Calculator</title>
+  <style>
+    :root{
+      --bg:#0b1020; --muted:#9aa6c0; --text:#e8eeff; --accent:#6ee7ff;
+      --border:rgba(255,255,255,.10);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(110,231,255,.12), transparent 55%),
+                  radial-gradient(900px 600px at 90% 20%, rgba(74,222,128,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      padding:16px;
+    }
+    .wrap{max-width:540px;margin:0 auto}
+    .title{font-size:18px;font-weight:900;margin:4px 0 6px}
+    .sub{font-size:12px;color:var(--muted);line-height:1.4;margin:0 0 14px}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    select,input{
+      width:100%; padding:12px 12px; border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.25);
+      color:var(--text);
+      outline:none;
+      font-size:15px;
+    }
+    input::placeholder{color:rgba(154,166,192,.7)}
+    .row{display:flex;gap:10px}
+    .row>*{flex:1}
+    .badge{
+      display:inline-block; padding:6px 10px; border-radius:999px;
+      font-size:11px; font-weight:900; border:1px solid var(--border);
+      background: rgba(0,0,0,.25); color:var(--muted);
+    }
+    .result{
+      margin-top:14px; padding:14px; border-radius:16px;
+      border:1px dashed rgba(110,231,255,.35);
+      background: rgba(110,231,255,.06);
+    }
+    .big{font-size:24px;font-weight:950;margin:6px 0 2px}
+    .meta{font-size:12px;color:var(--muted);line-height:1.5}
+    .actions{display:flex;gap:10px;margin-top:12px}
+    button{
+      flex:1;border:none;border-radius:14px;padding:12px 12px;
+      font-size:14px;font-weight:900;cursor:pointer;
+      color:#071018;
+      background: linear-gradient(90deg, var(--accent), #a7f3ff);
+    }
+    button.secondary{
+      color:var(--text);
+      background: rgba(255,255,255,.08);
+      border:1px solid var(--border);
+    }
+    details{
+      margin-top:10px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px 12px;
+      background: rgba(0,0,0,.18);
+    }
+    summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:800}
+    .small{font-size:12px;color:var(--muted);line-height:1.4;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">$125 Risk Lot Calculator</div>
+    <div class="sub">
+      Select your pair → enter Stop Loss only → lot size auto.<br>
+      Forex uses preset pip values; Gold uses points; Crypto uses $ stop-loss difference.
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div><span class="badge">Risk Locked: $125</span></div>
+        <div>
+          <label>Decimals</label>
+          <select id="precision">
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Pair Preset</label>
+      <select id="preset">
+        <optgroup label="Forex">
+          <option value="fx:EURUSD">EURUSD</option>
+          <option value="fx:GBPUSD">GBPUSD</option>
+          <option value="fx:AUDUSD">AUDUSD</option>
+          <option value="fx:NZDUSD">NZDUSD</option>
+          <option value="fx:USDCAD">USDCAD</option>
+          <option value="fx:USDCHF">USDCHF</option>
+          <option value="fx:USDJPY">USDJPY</option>
+        </optgroup>
+
+        <optgroup label="Gold">
+          <option value="xau:XAUUSD">XAUUSD (Gold)</option>
+        </optgroup>
+
+        <optgroup label="Crypto (enter $ SL difference)">
+          <option value="c:BTCUSD">BTCUSD</option>
+          <option value="c:ETHUSD">ETHUSD</option>
+        </optgroup>
+
+        <optgroup label="Indices">
+          <option value="idx:US30">US30</option>
+        </optgroup>
+      </select>
+
+      <label id="slLabel">Stop Loss (pips)</label>
+      <input id="sl" type="number" inputmode="decimal" placeholder="e.g. 25" min="0" step="0.01" />
+
+      <div class="result" aria-live="polite">
+        <div class="badge" id="modeBadge">Forex</div>
+        <div class="big" id="outMain">—</div>
+        <div class="meta" id="outMeta">Choose a preset and enter Stop Loss.</div>
+      </div>
+
+      <div class="actions">
+        <button id="calcBtn">Calculate</button>
+        <button class="secondary" id="resetBtn">Reset</button>
+      </div>
+
+      <details>
+        <summary>Advanced: adjust pip/point value (optional)</summary>
+        <div class="small">
+          These defaults are used for calculations:
+          <br>• EURUSD/GBPUSD/AUDUSD/NZDUSD = <b>$10/pip</b> (1 lot)
+          <br>• USDCAD ≈ <b>$7.30/pip</b> (1 lot)
+          <br>• USDCHF ≈ <b>$11.00/pip</b> (1 lot)
+          <br>• USDJPY ≈ <b>$6.40/pip</b> (1 lot)
+          <br>• XAUUSD = <b>$1 per point</b> (1 point = 0.01)
+          <br>• US30 = <b>$1 per point</b> (varies by broker)
+        </div>
+
+        <label>Pip/Point value used for selected preset ($ per pip/point for 1 lot)</label>
+        <input id="overrideVal" type="number" inputmode="decimal" placeholder="auto" min="0" step="0.01" />
+        <div class="small">Leave empty = use preset default.</div>
+      </details>
+    </div>
+  </div>
+
+<script>
+  const RISK = 125;
+  const $ = (id) => document.getElementById(id);
+
+  // Default values per 1.00 lot
+  const defaults = {
+    "fx:EURUSD": { unit:"pips",  value:10 },
+    "fx:GBPUSD": { unit:"pips",  value:10 },
+    "fx:AUDUSD": { unit:"pips",  value:10 },
+    "fx:NZDUSD": { unit:"pips",  value:10 },
+
+    // Approx defaults (no live rate)
+    "fx:USDCAD": { unit:"pips",  value:7.30 },
+    "fx:USDCHF": { unit:"pips",  value:11.00 },
+    "fx:USDJPY": { unit:"pips",  value:6.40 },
+
+    // Gold: 1 point = 0.01, $1 per point for 1 lot (common MT4/MT5)
+    "xau:XAUUSD": { unit:"points", value:1 },
+
+    // US30: broker-dependent; default $1 per point (change in Advanced if needed)
+    "idx:US30":  { unit:"points", value:1 },
+
+    // Crypto: handled separately
+    "c:BTCUSD":  { unit:"usd", value:null },
+    "c:ETHUSD":  { unit:"usd", value:null }
+  };
+
+  function fmt(x, d){ return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+  function num(v){ const x = parseFloat(v); return Number.isFinite(x) ? x : 0; }
+
+  function setUI(){
+    const key = $("preset").value;
+    const def = defaults[key];
+
+    $("overrideVal").value = ""; // reset override when switching (keeps simple)
+
+    if (key.startsWith("fx:")){
+      $("modeBadge").textContent = "Forex";
+      $("slLabel").textContent = "Stop Loss (pips)";
+      $("sl").placeholder = "e.g. 25";
+    } else if (key.startsWith("xau:")){
+      $("modeBadge").textContent = "Gold (XAUUSD)";
+      $("slLabel").textContent = "Stop Loss (points)  (1 point = 0.01)";
+      $("sl").placeholder = "e.g. 250 (=$2.50 move)";
+    } else if (key.startsWith("idx:")){
+      $("modeBadge").textContent = "Index (US30)";
+      $("slLabel").textContent = "Stop Loss (points)";
+      $("sl").placeholder = "e.g. 100";
+    } else {
+      $("modeBadge").textContent = "Crypto";
+      $("slLabel").textContent = "Stop Loss Difference ($)";
+      $("sl").placeholder = "e.g. 500";
+    }
+
+    calculate();
+  }
+
+  function getUsedValue(key){
+    const override = $("overrideVal").value.trim();
+    if (override !== ""){
+      const v = num(override);
+      return v > 0 ? v : null;
+    }
+    return defaults[key].value;
+  }
+
+  function calculate(){
+    const d = parseInt($("precision").value, 10);
+    const key = $("preset").value;
+    const sl = num($("sl").value);
+
+    if (sl <= 0){
+      $("outMain").textContent = "—";
+      $("outMeta").textContent = "Enter a Stop Loss greater than 0.";
+      return;
+    }
+
+    // Crypto: Qty = Risk / SL($)
+    if (key.startsWith("c:")){
+      const sym = key.split(":")[1];
+      const qty = RISK / sl;
+      $("outMain").textContent = fmt(qty, d) + " " + sym.replace("USD","");
+      $("outMeta").textContent = `${sym} | Risk $${RISK} | SL $${fmt(sl,2)} | Qty = Risk ÷ SL($)`;
+      return;
+    }
+
+    // Forex/Gold/Index: Lot = Risk / (SL * valuePerUnit)
+    const used = getUsedValue(key);
+    if (!used || used <= 0){
+      $("outMain").textContent = "—";
+      $("outMeta").textContent = "Pip/point value missing. Set it in Advanced.";
+      return;
+    }
+
+    const lot = RISK / (sl * used);
+    const name = key.split(":")[1];
+    const unit = defaults[key].unit;
+
+    $("outMain").textContent = fmt(lot, d) + " lot";
+    $("outMeta").textContent =
+      `${name} | Risk $${RISK} | SL ${fmt(sl,2)} ${unit} | Value $${fmt(used,2)}/${unit} (per 1 lot)`;
+  }
+
+  function resetAll(){
+    $("precision").value = "2";
+    $("preset").value = "fx:EURUSD";
+    $("sl").value = "";
+    $("overrideVal").value = "";
+    setUI();
+    $("outMain").textContent = "—";
+    $("outMeta").textContent = "Choose a preset and enter Stop Loss.";
+  }
+
+  $("preset").addEventListener("change", setUI);
+  $("precision").addEventListener("change", calculate);
+  $("sl").addEventListener("input", calculate);
+  $("overrideVal").addEventListener("input", calculate);
+  $("calcBtn").addEventListener("click", calculate);
+  $("resetBtn").addEventListener("click", resetAll);
+
+  setUI();
+</script>
+</body>
+</html>
